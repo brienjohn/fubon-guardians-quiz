@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>富邦悍將猜猜樂</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: linear-gradient(135deg, #0a0e1a 0%, #0d1b3e 50%, #0a2a6e 100%);
+    min-height: 100vh;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .logo-icon {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, #0057B8, #003DA5);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+  }
+  .logo h1 { font-size: 1.8rem; font-weight: 900; letter-spacing: 2px; }
+  .logo h1 span { color: #0057B8; }
+
+  /* Menu */
+  #menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 480px;
+  }
+  .menu-card {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 32px;
+    width: 100%;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    backdrop-filter: blur(10px);
+  }
+  .menu-card:hover {
+    background: rgba(233,69,96,0.2);
+    border-color: #0057B8;
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(233,69,96,0.25);
+  }
+  .menu-card .icon { font-size: 3rem; margin-bottom: 12px; }
+  .menu-card h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
+  .menu-card p { font-size: 0.9rem; color: rgba(255,255,255,0.6); line-height: 1.5; }
+
+  /* Game screen */
+  #game {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 600px;
+    gap: 16px;
+  }
+
+  /* HUD */
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    background: rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 12px 20px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .hud-item { text-align: center; }
+  .hud-label { font-size: 0.7rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
+  .hud-value { font-size: 1.4rem; font-weight: 800; color: #0057B8; }
+
+  /* Progress bar */
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #003DA5, #0057B8);
+    border-radius: 3px;
+    transition: width .4s ease;
+  }
+
+  /* Question card */
+  .question-card {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    text-align: center;
+    backdrop-filter: blur(10px);
+  }
+  .player-photo {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #0057B8;
+    box-shadow: 0 0 20px rgba(233,69,96,0.4);
+    margin-bottom: 16px;
+    background: #1a1a2e;
+  }
+  .player-name {
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .jersey-number {
+    font-size: 5rem;
+    font-weight: 900;
+    color: #0057B8;
+    line-height: 1;
+    text-shadow: 0 0 30px rgba(233,69,96,0.5);
+  }
+  .jersey-label {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.5);
+    margin-top: 4px;
+  }
+  .question-prompt {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.6);
+    margin-top: 10px;
+  }
+
+  /* Options grid */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+  .option-btn {
+    background: rgba(255,255,255,0.07);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 14px;
+    padding: 16px 12px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: 1px;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: rgba(233,69,96,0.2);
+    border-color: #0057B8;
+    transform: scale(1.03);
+  }
+  .option-btn.correct {
+    background: rgba(46,213,115,0.25);
+    border-color: #2ed573;
+    color: #2ed573;
+  }
+  .option-btn.wrong {
+    background: rgba(233,69,96,0.25);
+    border-color: #0057B8;
+    color: #0057B8;
+  }
+  .option-btn:disabled { cursor: default; transform: none; }
+
+  /* Feedback */
+  .feedback {
+    font-size: 1.1rem;
+    font-weight: 700;
+    padding: 12px 24px;
+    border-radius: 10px;
+    display: none;
+    text-align: center;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct { background: rgba(46,213,115,0.2); color: #2ed573; border: 1px solid #2ed573; }
+  .feedback.wrong { background: rgba(233,69,96,0.2); color: #5b9bd5; border: 1px solid #0057B8; }
+
+  .next-btn {
+    background: linear-gradient(135deg, #0057B8, #003DA5);
+    border: none;
+    border-radius: 14px;
+    padding: 14px 40px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: all .2s;
+    display: none;
+    box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+    letter-spacing: 1px;
+  }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(233,69,96,0.5); }
+  .next-btn.show { display: block; }
+
+  /* Result screen */
+  #result {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+  }
+  .result-card {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 36px;
+    width: 100%;
+    backdrop-filter: blur(10px);
+  }
+  .result-emoji { font-size: 4rem; margin-bottom: 12px; }
+  .result-score { font-size: 3.5rem; font-weight: 900; color: #0057B8; margin: 12px 0; }
+  .result-detail { font-size: 1rem; color: rgba(255,255,255,0.6); line-height: 1.8; }
+  .result-grade { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
+
+  .result-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .action-btn {
+    background: linear-gradient(135deg, #0057B8, #003DA5);
+    border: none;
+    border-radius: 14px;
+    padding: 14px 28px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+    letter-spacing: 1px;
+  }
+  .action-btn:hover { transform: translateY(-2px); }
+  .action-btn.secondary {
+    background: rgba(255,255,255,0.1);
+    box-shadow: none;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  /* Wrong answers review */
+  .wrong-list { width: 100%; }
+  .wrong-list h3 { font-size: 1rem; color: rgba(255,255,255,0.6); margin-bottom: 12px; }
+  .wrong-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(233,69,96,0.1);
+    border: 1px solid rgba(233,69,96,0.3);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    text-align: left;
+  }
+  .wrong-item img {
+    width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+    border: 2px solid #0057B8;
+    flex-shrink: 0;
+    background: #1a1a2e;
+  }
+  .wrong-item .wi-name { font-weight: 700; }
+  .wrong-item .wi-detail { color: rgba(255,255,255,0.5); font-size: 0.8rem; }
+  .wrong-item .wi-badge {
+    margin-left: auto;
+    background: #0057B8;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .back-btn {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    align-self: flex-start;
+    transition: color .2s;
+  }
+  .back-btn:hover { color: #fff; }
+
+  @media (max-width: 480px) {
+    .logo h1 { font-size: 1.3rem; }
+    .jersey-number { font-size: 4rem; }
+    .option-btn { font-size: 0.95rem; padding: 12px 8px; }
+    .options-grid { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="logo">
+  <div class="logo-icon">⚾</div>
+  <h1>富邦<span>悍將</span>猜猜樂</h1>
+</div>
+
+<!-- Menu -->
+<div id="menu">
+  <div class="menu-card" onclick="startGame('number')">
+    <div class="icon">🔢</div>
+    <h2>猜背號</h2>
+    <p>看姓名與大頭照<br>猜出正確的背號</p>
+  </div>
+  <div class="menu-card" onclick="startGame('player')">
+    <div class="icon">🙋</div>
+    <h2>猜球員</h2>
+    <p>只顯示背號<br>猜出對應的球員姓名</p>
+  </div>
+  <p style="color:rgba(255,255,255,0.35); font-size:0.8rem; text-align:center;">每次 20 題 · 每題 5 分 · 滿分 100 分</p>
+</div>
+
+<!-- Game -->
+<div id="game">
+  <button class="back-btn" onclick="goMenu()">← 返回選單</button>
+  <div class="hud">
+    <div class="hud-item">
+      <div class="hud-label">題目</div>
+      <div class="hud-value" id="hud-q">1/20</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">分數</div>
+      <div class="hud-value" id="hud-score">0</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">答對</div>
+      <div class="hud-value" id="hud-correct">0</div>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+  <div class="question-card" id="question-card">
+    <!-- filled by JS -->
+  </div>
+
+  <div class="options-grid" id="options-grid"></div>
+
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">下一題 →</button>
+</div>
+
+<!-- Result -->
+<div id="result">
+  <div class="result-card">
+    <div class="result-emoji" id="result-emoji"></div>
+    <div class="result-grade" id="result-grade"></div>
+    <div class="result-score" id="result-score"></div>
+    <div class="result-detail" id="result-detail"></div>
+  </div>
+  <div class="wrong-list" id="wrong-list"></div>
+  <div class="result-actions">
+    <button class="action-btn" id="retry-btn" onclick="retryGame()">再玩一次</button>
+    <button class="action-btn secondary" onclick="goMenu()">換模式</button>
+  </div>
+</div>
+
+<script>
+const BASE_IMG = 'https://www.fubonguardians.com/UploadFolder/file/players/';
+
+const PLAYERS = [
+  {num:'00', name:'童堉誠', img:'bd505cf8-925c-42c5-931d-814a77362deb.jpg'},
+  {num:'0',  name:'潘瑋祥', img:'5e9f9e63-94b1-4e17-ab42-77a4d2852689.jpg'},
+  {num:'1',  name:'林哲瑄', img:'4945134b-aa7c-4432-8297-8181d812a557.jpg'},
+  {num:'2',  name:'林澤彬', img:'5a7f5519-1d69-4c11-8d0e-9e502b74946b.jpg'},
+  {num:'3',  name:'王勝偉', img:'d878ca6f-bc7a-4110-9a26-169d3e3849fa.jpg'},
+  {num:'4',  name:'高捷',   img:'e4b141b4-604b-4999-9b66-9d0b11467925.jpg'},
+  {num:'5',  name:'王念好', img:'46f5f151-fd73-4b8e-badb-5e28a6f8ff16.jpg'},
+  {num:'6',  name:'葉子霆', img:'0e364aa3-bebd-4165-9935-56a85780624b.jpg'},
+  {num:'7',  name:'陳真',   img:'c8b5bacc-66a1-4f5a-8c00-7063cb51819e.jpg'},
+  {num:'8',  name:'詹智堯', img:'00d2ea4c-32c9-480b-9b62-7b3e09c1973d.jpg'},
+  {num:'9',  name:'林莛淯', img:'e5692bd3-a686-4b2a-972c-49a42a300b0b.jpg'},
+  {num:'10', name:'陳品宏', img:'b787dc60-04ca-4321-bb64-fefacb686a79.jpg'},
+  {num:'11', name:'的山哲也', img:'f937d5bc-d715-4869-9b51-3c2f8165f964.jpg'},
+  {num:'12', name:'江國豪', img:'900f9d5a-b000-447f-8fb0-46531ddf69d8.jpg'},
+  {num:'13', name:'廖任磊', img:'8c923cc9-8f53-4342-a516-560a769c82cf.jpg'},
+  {num:'14', name:'王苡丞', img:'ef800c8d-332c-4d59-b622-57a2b34c7a07.jpg'},
+  {num:'15', name:'范柏絜', img:'8b987f9e-bcb0-452b-a443-5a677fb14229.jpg'},
+  {num:'16', name:'潘奕誠', img:'b96c7ebd-f54b-4f4f-8e87-2eac02bcc463.jpg'},
+  {num:'17', name:'李建勳', img:'76f3df22-5662-4f95-bdc6-778d2403556a.jpg'},
+  {num:'18', name:'黃保羅', img:'9c083058-924d-4e75-b748-d6eb99051cc7.jpg'},
+  {num:'19', name:'張奕',   img:'e8a8107d-d23b-4e84-85c0-e70dc0c3eb0c.jpg'},
+  {num:'20', name:'許銘傑', img:'7390c12f-7ac9-4076-a70d-d806b1234c5c.jpg'},
+  {num:'21', name:'藍愷青', img:'d641deff-c174-441a-8b61-d5767fe83ac2.jpg'},
+  {num:'22', name:'李宗賢', img:'420055d1-afce-4406-ac35-db6986353293.jpg'},
+  {num:'23', name:'鄭昭誠', img:'a6756af1-26f9-4244-8186-58a8b2c7ddb2.jpg'},
+  {num:'24', name:'石梓霖', img:'a7198b43-b558-4e1b-bd88-95b23f579cac.jpg'},
+  {num:'25', name:'林書逸', img:'9be3b3c1-c513-4406-924a-d8c12938971c.jpg'},
+  {num:'26', name:'陳品捷', img:'4535f455-e040-4a9a-a456-936896956e39.jpg'},
+  {num:'27', name:'黃浩然', img:'ee07ae0e-35b1-4bf2-b0ae-db4b8d9974d5.jpg'},
+  {num:'28', name:'高國輝', img:'64b4b1ab-b18a-42cd-9751-c1cb1a06f72b.jpg'},
+  {num:'29', name:'申皓瑋', img:'1f9405b0-2142-4a05-b05e-d76300e4b77a.jpg'},
+  {num:'30', name:'森野将彦', img:'ffb625d7-1892-46b2-b433-629adcf0b3ad.jpg'},
+  {num:'31', name:'林岱安', img:'7d938a46-1e9c-457e-bb87-104f6302a92d.jpg'},
+  {num:'32', name:'賴鴻誠', img:'15261755-798c-4fdc-8876-42bbb3b22058.jpg'},
+  {num:'33', name:'張洺瑀', img:'bfb51bcf-0ca1-41c6-ac13-d14a4339a23d.jpg'},
+  {num:'34', name:'王浩原', img:'869c6e21-4a36-475f-b7df-89e87b26d5bc.jpg'},
+  {num:'35', name:'王正棠', img:'5eae7ba5-3ce2-4318-a774-ceb916c8b43a.jpg'},
+  {num:'36', name:'蔡建偉', img:'3194a8c5-e654-4579-ae92-ae411a3d7f06.jpg'},
+  {num:'37', name:'王偉軒', img:'e48b1a71-51da-4cb1-8a28-4a0cac467dd6.jpg'},
+  {num:'38', name:'李吳永勤', img:'df529402-810a-425b-8a87-310dc43e36fb.jpg'},
+  {num:'40', name:'郭勇志', img:'07c4dcdb-72e3-4292-97a6-961f5cbb1cfe.jpg'},
+  {num:'41', name:'劉保賢', img:'1ba5696f-d00f-46d8-a18a-f9c6094e9f58.jpg'},
+  {num:'42', name:'林正豐', img:'80737136-4440-49aa-b648-16460e45b797.jpg'},
+  {num:'43', name:'豊暐',   img:'6ca51822-6d4b-4134-83b1-56bb991e7361.jpg'},
+  {num:'44', name:'魔力藍', img:'e4a4d528-c91e-464e-b541-684f0fd3ed76.jpg'},
+  {num:'45', name:'葉竹軒', img:'ac14ba76-2721-4ada-9789-7bf5bf75efdd.jpg'},
+  {num:'46', name:'范國宸', img:'ff137da1-baf5-4f3b-970e-72855a0d6fd3.jpg'},
+  {num:'47', name:'張進德', img:'e7b1aea3-fa55-47c6-95c7-02c067377c0e.jpg'},
+  {num:'48', name:'岳少華', img:'95ce1aa6-d2f3-4b53-b199-4785f5c5965b.jpg'},
+  {num:'49', name:'威戈神', img:'2d795cb9-f08c-430d-a873-0d1c7f6d3ad6.jpg'},
+  {num:'50', name:'吳世豪', img:'ed16b61e-d4d9-4285-a36b-9cf537cb6e92.jpg'},
+  {num:'51', name:'後藤光尊', img:'bc96e3ce-90ec-4af0-a682-40baf24513a1.jpg'},
+  {num:'53', name:'杜正文', img:'7cfd7cb0-d5c3-45f6-87d1-120c6657143f.jpg'},
+  {num:'54', name:'愛力戈', img:'c7ebc345-9255-44ab-8bd6-5e18c1dcad03.jpg'},
+  {num:'56', name:'陳愷佑', img:'00a777b5-02d1-451e-aa49-c670890f3de3.jpg'},
+  {num:'57', name:'歐書誠', img:'41400d8d-1d0e-477b-ae97-59c4f5ae138e.jpg'},
+  {num:'60', name:'曾峻岳', img:'a29ba204-6753-4d3b-a628-16dd2008f8f5.jpg'},
+  {num:'61', name:'蕭憶銘', img:'b907c7b7-012d-4d3f-ba9a-d03ebbcf3211.jpg'},
+  {num:'62', name:'林岳谷', img:'d4d57e07-6505-4507-9b1d-89795d7a857b.jpg'},
+  {num:'63', name:'楊泯貽', img:'df985be0-fb28-43c8-9e31-aba65e6915ed.jpg'},
+  {num:'65', name:'蔡佳諺', img:'2e549464-3f53-41c8-b05e-083eaba840ae.jpg'},
+  {num:'66', name:'李東洺', img:'8f0a5430-ee3b-46e0-9623-cd3942f45924.jpg'},
+  {num:'67', name:'辛元旭', img:'5eec6f03-50e2-4e20-b314-346da5816a40.jpg'},
+  {num:'68', name:'施金典', img:'31eb7f98-f3a9-4181-99a3-0fd9d1b8e041.jpg'},
+  {num:'69', name:'鈴木駿輔', img:'f28bdcd1-3386-4c9c-b72b-c259954b8d52.jpg'},
+  {num:'70', name:'福永春吾', img:'766b01a5-7552-480a-a917-b7d974e391f8.jpg'},
+  {num:'71', name:'馬鋼',   img:'7719eb7f-dcb2-4f63-9233-0c25e86f5c11.jpg'},
+  {num:'72', name:'張瑞麟', img:'42960f1e-48df-4ed2-a119-5dca9d3b5a4f.jpg'},
+  {num:'73', name:'林家勝', img:'ce2eb413-798e-43fd-8a74-90b380571965.jpg'},
+  {num:'74', name:'張育豪', img:'9c7ef5fa-d8a7-4db0-a8df-07ccb8260d0c.jpg'},
+  {num:'75', name:'陳鐿中', img:'22b01f85-679f-486a-be22-dbd1bda20146.jpg'},
+  {num:'76', name:'王君佑', img:'f694d9aa-16a2-4c55-a1fa-76b62a4816a2.jpg'},
+  {num:'77', name:'周佳樂', img:'401c69d7-0ffc-4bfd-9083-28b9ad6c485c.jpg'},
+  {num:'78', name:'董子恩', img:'b383259a-6e68-4347-a6ff-e6eced1a3211.jpg'},
+  {num:'79', name:'島﨑毅', img:'45e12f54-ed50-45d3-adef-3440e0031d8f.jpg'},
+  {num:'80', name:'游霆崴', img:'a2b64b6f-4f28-4f75-8ee3-01654c881088.jpg'},
+  {num:'81', name:'陳仕朋', img:'288f68ad-5110-4025-b826-dd717c1c36fd.jpg'},
+  {num:'82', name:'孔念恩', img:'a18cdb6d-8a4b-4ff5-b8f6-7ecc152c8a98.jpg'},
+  {num:'83', name:'黃騰威', img:'cf6c506a-d260-4b1b-bd64-d17767011584.jpg'},
+  {num:'85', name:'劉俊豪', img:'31be7c59-a7d3-4194-806d-fe523b08c8aa.jpg'},
+  {num:'86', name:'根本淳平', img:'1105d80e-0f99-40fa-b259-56c838c89fd7.jpg'},
+  {num:'87', name:'酒井忠晴', img:'956aaeab-e2ad-4346-8ca9-b8a6ff41127f.jpg'},
+  {num:'88', name:'鮑伊',   img:'907401e1-f073-447c-857d-3607e9e21ae0.jpg'},
+  {num:'89', name:'羅華韋', img:'f328e4ad-5acf-446d-9d7e-e603587957bf.jpg'},
+  {num:'90', name:'阿部雄大', img:'ab607873-6003-449a-b815-362c43cf6e54.jpg'},
+  {num:'91', name:'劉昱言', img:'298b6784-8eba-487d-b30f-0dadffcd7ace.jpg'},
+  {num:'92', name:'陳柏穎', img:'6cb2137a-09f4-4e27-891e-dce246b18c5a.jpg'},
+  {num:'93', name:'徐育澄', img:'b11fd294-382b-4123-b274-7b32a641ed88.jpg'},
+  {num:'94', name:'林栚呈', img:'a25b1e52-2f18-4232-9415-fcb7e2ad269b.jpg'},
+  {num:'95', name:'戴培峰', img:'e428ad9d-f252-4ba8-9a3d-61adc1c14f1e.jpg'},
+  {num:'96', name:'郭泰呈', img:'05ac690f-8fba-4ec0-8472-4e04676a6ebe.jpg'},
+  {num:'97', name:'池恩齊', img:'47ba16d3-0cde-40ec-890d-f06cb3644a4f.jpg'},
+  {num:'98', name:'高國麟', img:'ee0cbd4d-f1fb-4d86-b48c-2a5d36641323.jpg'},
+  {num:'99', name:'張育成', img:'21010541-06ad-4739-9f30-f7e94ca93ae2.jpg'},
+  {num:'012', name:'蔡袁華辰', img:'b698c5fb-e602-4ec1-a72a-9567a8eb1f39.jpg'},
+  {num:'013', name:'劉承佑', img:'5f614c90-1ef8-4aaa-a32f-abb8d019b8e8.jpg'},
+  {num:'015', name:'楊笑虎', img:'7fb9ca0f-90fe-4ae7-9041-9911d544cdfa.jpg'},
+  {num:'016', name:'李斯特', img:'68c852e0-22a9-4e36-b96e-4c3a53dd2915.jpg'},
+  {num:'018', name:'高慶麟', img:'9f68285a-218f-496e-92c6-cbe356272577.jpg'},
+  {num:'022', name:'江庭毅', img:'825f9466-f0e5-479e-b712-b142c8bd57fb.jpg'},
+  {num:'049', name:'黃英奇', img:'04b301a8-c0b7-48a4-9c80-6f4bbd4b889e.jpg'},
+  {num:'058', name:'盧柏華', img:'f07216cd-97ad-404d-af21-2ba9cb8f0129.jpg'},
+  {num:'076', name:'李祐賢', img:'1ca66c7a-d996-4ee4-b243-5c35ead64dc1.jpg'},
+  {num:'113', name:'黃兆維', img:'52c1b0e0-25f2-43dd-8c14-b966f91151f6.jpg'},
+  {num:'178', name:'黃子宸', img:'51efc091-d537-4ac9-96c5-c4f79dccb311.jpg'},
+  {num:'580', name:'陳聖文', img:'14c7dea5-697f-4816-8743-d1a883f37eaf.jpg'},
+];
+
+// Sort for display: numbers sorted ascending (numeric)
+const NUMS_SORTED = [...PLAYERS].sort((a,b) => {
+  return parseInt(a.num) - parseInt(b.num);
+});
+
+// Sort names by bopomofo (first char pinyin order — approximate with localeCompare zh-TW)
+const NAMES_SORTED = [...PLAYERS].sort((a,b) =>
+  a.name.localeCompare(b.name, 'zh-TW')
+);
+
+const TOTAL_Q = 20;
+let mode, questions, currentIdx, score, correctCount, wrongAnswers;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function startGame(m) {
+  mode = m;
+  questions = shuffle(PLAYERS).slice(0, TOTAL_Q);
+  currentIdx = 0;
+  score = 0;
+  correctCount = 0;
+  wrongAnswers = [];
+
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('game').style.display = 'flex';
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIdx];
+  const card = document.getElementById('question-card');
+  const grid = document.getElementById('options-grid');
+  const feedback = document.getElementById('feedback');
+  const nextBtn = document.getElementById('next-btn');
+
+  feedback.className = 'feedback';
+  feedback.textContent = '';
+  nextBtn.className = 'next-btn';
+
+  document.getElementById('hud-q').textContent = `${currentIdx+1}/${TOTAL_Q}`;
+  document.getElementById('hud-score').textContent = score;
+  document.getElementById('hud-correct').textContent = correctCount;
+  document.getElementById('progress-fill').style.width = `${(currentIdx/TOTAL_Q)*100}%`;
+
+  if (mode === 'number') {
+    // Show name + photo, guess number
+    card.innerHTML = `
+      <img class="player-photo" src="${BASE_IMG}${q.img}" alt="${q.name}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22><rect fill=%22%23333%22 width=%22140%22 height=%22140%22 rx=%2270%22/><text x=%2270%22 y=%2285%22 text-anchor=%22middle%22 font-size=%2250%22>⚾</text></svg>'">
+      <div class="player-name">${q.name}</div>
+      <div class="question-prompt">他的背號是幾號？</div>
+    `;
+    // 4 options: correct + 3 random, sorted ascending
+    const wrongs = shuffle(PLAYERS.filter(p => p.num !== q.num)).slice(0, 3);
+    const opts = shuffle([q, ...wrongs]);
+    const sortedOpts = [...opts].sort((a,b) => parseInt(a.num)-parseInt(b.num));
+    grid.innerHTML = '';
+    sortedOpts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = `# ${opt.num}`;
+      btn.dataset.val = opt.num;
+      btn.onclick = () => answer(btn, q.num, opt.num, q);
+      grid.appendChild(btn);
+    });
+  } else {
+    // Show number, guess player name
+    card.innerHTML = `
+      <div class="jersey-number">${q.num}</div>
+      <div class="jersey-label">背號</div>
+      <div class="question-prompt">這個背號是哪位球員？</div>
+    `;
+    const wrongs = shuffle(PLAYERS.filter(p => p.num !== q.num)).slice(0, 3);
+    const opts = shuffle([q, ...wrongs]);
+    const sortedOpts = [...opts].sort((a,b) => a.name.localeCompare(b.name,'zh-TW'));
+    grid.innerHTML = '';
+    sortedOpts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt.name;
+      btn.dataset.val = opt.name;
+      btn.onclick = () => answer(btn, q.name, opt.name, q);
+      grid.appendChild(btn);
+    });
+  }
+}
+
+function answer(btn, correct, chosen, q) {
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => {
+    b.disabled = true;
+    if (b.dataset.val === correct) b.classList.add('correct');
+  });
+
+  const feedback = document.getElementById('feedback');
+  const nextBtn = document.getElementById('next-btn');
+
+  if (chosen === correct) {
+    score += 5;
+    correctCount++;
+    btn.classList.add('correct');
+    feedback.className = 'feedback correct show';
+    feedback.textContent = '✓ 答對了！+5 分';
+    document.getElementById('hud-score').textContent = score;
+    document.getElementById('hud-correct').textContent = correctCount;
+  } else {
+    btn.classList.add('wrong');
+    feedback.className = 'feedback wrong show';
+    feedback.textContent = mode === 'number'
+      ? `✗ 答錯了！正確背號是 # ${correct}`
+      : `✗ 答錯了！正確答案是 ${correct}`;
+    wrongAnswers.push(q);
+  }
+
+  nextBtn.className = 'next-btn show';
+  nextBtn.textContent = currentIdx + 1 >= TOTAL_Q ? '看結果 🏆' : '下一題 →';
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx >= TOTAL_Q) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('game').style.display = 'none';
+  const result = document.getElementById('result');
+  result.style.display = 'flex';
+
+  document.getElementById('progress-fill').style.width = '100%';
+
+  const pct = score;
+  let emoji, grade;
+  if (pct === 100)      { emoji = '🏆'; grade = '滿分！悍將球迷認證！'; }
+  else if (pct >= 80)   { emoji = '🎉'; grade = '優秀！熱血球迷！'; }
+  else if (pct >= 60)   { emoji = '👍'; grade = '不錯！繼續加油！'; }
+  else if (pct >= 40)   { emoji = '😅'; grade = '普通，多看幾場比賽吧！'; }
+  else                  { emoji = '😢'; grade = '需要加強，快去認識球員！'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-grade').textContent = grade;
+  document.getElementById('result-score').textContent = `${score} 分`;
+  document.getElementById('result-detail').innerHTML =
+    `答對 <b>${correctCount}</b> / ${TOTAL_Q} 題<br>答錯 <b>${TOTAL_Q - correctCount}</b> 題`;
+
+  const wrongList = document.getElementById('wrong-list');
+  if (wrongAnswers.length === 0) {
+    wrongList.innerHTML = '';
+  } else {
+    wrongList.innerHTML = `<h3>答錯的題目（${wrongAnswers.length} 題）</h3>`;
+    wrongAnswers.forEach(p => {
+      wrongList.innerHTML += `
+        <div class="wrong-item">
+          <img src="${BASE_IMG}${p.img}" alt="${p.name}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2236%22 height=%2236%22><rect fill=%22%23333%22 width=%2236%22 height=%2236%22 rx=%2218%22/><text x=%2218%22 y=%2224%22 text-anchor=%22middle%22 font-size=%2218%22>⚾</text></svg>'">
+          <div><div class="wi-name">${p.name}</div><div class="wi-detail">背號 # ${p.num}</div></div>
+          <div class="wi-badge"># ${p.num}</div>
+        </div>`;
+    });
+  }
+}
+
+function retryGame() {
+  startGame(mode);
+}
+
+function goMenu() {
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+}
+</script>
+</body>
+</html>
