@@ -57,10 +57,10 @@
     backdrop-filter: blur(10px);
   }
   .menu-card:hover {
-    background: rgba(233,69,96,0.2);
+    background: rgba(0,87,184,0.2);
     border-color: #0057B8;
     transform: translateY(-4px);
-    box-shadow: 0 12px 30px rgba(233,69,96,0.25);
+    box-shadow: 0 12px 30px rgba(0,87,184,0.35);
   }
   .menu-card .icon { font-size: 3rem; margin-bottom: 12px; }
   .menu-card h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
@@ -240,6 +240,23 @@
   .result-detail { font-size: 1rem; color: rgba(255,255,255,0.6); line-height: 1.8; }
   .result-grade { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
 
+  /* Percentile card */
+  .percentile-card {
+    background: rgba(0,87,184,0.15);
+    border: 1px solid rgba(0,87,184,0.4);
+    border-radius: 16px;
+    padding: 20px 28px;
+    width: 100%;
+    text-align: center;
+  }
+  .percentile-label { font-size: 0.8rem; color: rgba(255,255,255,0.5); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .percentile-value { font-size: 2.8rem; font-weight: 900; color: #5b9bd5; line-height: 1; }
+  .percentile-sub { font-size: 0.85rem; color: rgba(255,255,255,0.55); margin-top: 6px; }
+  .percentile-bar-wrap { background: rgba(255,255,255,0.1); border-radius: 6px; height: 8px; margin: 12px 0 4px; overflow: hidden; }
+  .percentile-bar-fill { height: 100%; background: linear-gradient(90deg, #003DA5, #0057B8); border-radius: 6px; transition: width 1s ease; }
+  .percentile-loading { font-size: 0.9rem; color: rgba(255,255,255,0.4); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+
   .result-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
   .action-btn {
     background: linear-gradient(135deg, #0057B8, #003DA5);
@@ -376,6 +393,15 @@
     <div class="result-score" id="result-score"></div>
     <div class="result-detail" id="result-detail"></div>
   </div>
+  <div class="percentile-card" id="percentile-card">
+    <div class="percentile-label">全球玩家排名</div>
+    <div class="percentile-loading" id="percentile-loading">計算中…</div>
+    <div id="percentile-content" style="display:none">
+      <div class="percentile-value" id="percentile-value"></div>
+      <div class="percentile-bar-wrap"><div class="percentile-bar-fill" id="percentile-bar" style="width:0%"></div></div>
+      <div class="percentile-sub" id="percentile-sub"></div>
+    </div>
+  </div>
   <div class="wrong-list" id="wrong-list"></div>
   <div class="result-actions">
     <button class="action-btn" id="retry-btn" onclick="retryGame()">再玩一次</button>
@@ -384,7 +410,28 @@
 </div>
 
 <script>
+const DB_URL = 'https://fubon-quiz-default-rtdb.firebaseio.com';
 const BASE_IMG = 'https://www.fubonguardians.com/UploadFolder/file/players/';
+
+async function saveAndRank(myScore, myMode) {
+  try {
+    // Write score
+    await fetch(`${DB_URL}/scores.json`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ score: myScore, mode: myMode, ts: Date.now() })
+    });
+    // Read all scores for this mode
+    const res = await fetch(`${DB_URL}/scores.json?orderBy="mode"&equalTo="${myMode}"`);
+    const data = await res.json();
+    const allScores = data ? Object.values(data).map(d => d.score) : [myScore];
+    const below = allScores.filter(s => s < myScore).length;
+    const percentile = Math.round((below / allScores.length) * 100);
+    return { percentile, total: allScores.length };
+  } catch(e) {
+    return null;
+  }
+}
 
 const PLAYERS = [
   {num:'00', name:'童堉誠', img:'bd505cf8-925c-42c5-931d-814a77362deb.jpg'},
@@ -630,7 +677,7 @@ function nextQuestion() {
   }
 }
 
-function showResult() {
+async function showResult() {
   document.getElementById('game').style.display = 'none';
   const result = document.getElementById('result');
   result.style.display = 'flex';
@@ -650,6 +697,22 @@ function showResult() {
   document.getElementById('result-score').textContent = `${score} 分`;
   document.getElementById('result-detail').innerHTML =
     `答對 <b>${correctCount}</b> / ${TOTAL_Q} 題<br>答錯 <b>${TOTAL_Q - correctCount}</b> 題`;
+
+  // Firebase: save & get percentile
+  document.getElementById('percentile-loading').style.display = 'block';
+  document.getElementById('percentile-content').style.display = 'none';
+  const rank = await saveAndRank(score, mode);
+  document.getElementById('percentile-loading').style.display = 'none';
+  if (rank !== null) {
+    document.getElementById('percentile-content').style.display = 'block';
+    document.getElementById('percentile-value').textContent = `前 ${100 - rank.percentile}%`;
+    document.getElementById('percentile-bar').style.width = `${rank.percentile}%`;
+    const modeLabel = mode === 'number' ? '猜背號' : '猜球員';
+    document.getElementById('percentile-sub').textContent =
+      `在 ${rank.total} 位玩家的「${modeLabel}」模式中，你贏過了 ${rank.percentile}% 的人`;
+  } else {
+    document.getElementById('percentile-card').style.display = 'none';
+  }
 
   const wrongList = document.getElementById('wrong-list');
   if (wrongAnswers.length === 0) {
